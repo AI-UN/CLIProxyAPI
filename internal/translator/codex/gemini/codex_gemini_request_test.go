@@ -941,7 +941,8 @@ func TestConvertGeminiRequestToCodex_ServiceTierNormalization(t *testing.T) {
 		{name: "ultrafast trimmed and case insensitive", input: `{"service_tier":"  ULTRAFAST  ","contents":[]}`, want: "ultrafast", wantExists: true},
 		{name: "fast maps to priority", input: `{"service_tier":"fast","contents":[]}`, want: "priority", wantExists: true},
 		{name: "priority preserved", input: `{"service_tier":"priority","contents":[]}`, want: "priority", wantExists: true},
-		{name: "unsupported dropped", input: `{"service_tier":"default","contents":[]}`},
+		{name: "tier unknown to this build forwarded", input: `{"service_tier":"default","contents":[]}`, want: "default", wantExists: true},
+		{name: "blank dropped", input: `{"service_tier":"   ","contents":[]}`},
 		{name: "non string dropped", input: `{"service_tier":1,"contents":[]}`},
 	}
 
