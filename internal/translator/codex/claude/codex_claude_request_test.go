@@ -328,8 +328,20 @@ func TestConvertClaudeRequestToCodex_ServiceTier(t *testing.T) {
 			wantExists:      true,
 		},
 		{
-			name:            "Unsupported tier is omitted",
+			name:            "Tier unknown to this build is forwarded unchanged",
 			serviceTierJSON: `"default"`,
+			want:            "default",
+			wantExists:      true,
+		},
+		{
+			name:            "Tier added upstream after this build is forwarded unchanged",
+			serviceTierJSON: `"ultra"`,
+			want:            "ultra",
+			wantExists:      true,
+		},
+		{
+			name:            "Blank tier is omitted",
+			serviceTierJSON: `"   "`,
 		},
 		{
 			name:            "Non-string tier is omitted",
@@ -350,7 +362,7 @@ func TestConvertClaudeRequestToCodex_ServiceTier(t *testing.T) {
 			speedJSON: `true`,
 		},
 		{
-			name:            "Fast speed overrides unsupported Anthropic tier",
+			name:            "Fast speed overrides the requested tier",
 			serviceTierJSON: `"auto"`,
 			speedJSON:       `"fast"`,
 			want:            "priority",
@@ -406,6 +418,7 @@ func TestConvertClaudeRequestToResponses_ServiceTierUltrafastStaysCodexOnly(t *t
 		t.Fatalf("codex service_tier = %q, want ultrafast; output=%s", got, codexOut)
 	}
 }
+
 func TestConvertClaudeRequestToCodex_ShortenLongToolUseIDs(t *testing.T) {
 	longID := "toolu_" + strings.Repeat("a", 62)
 	if len(longID) <= 64 {

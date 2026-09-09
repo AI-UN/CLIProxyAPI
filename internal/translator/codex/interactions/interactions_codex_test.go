@@ -131,12 +131,15 @@ func TestConvertInteractionsRequestToCodexServiceTierNormalization(t *testing.T)
 		{name: "top level ultrafast preserved", input: `{"input":"hi","service_tier":"ultrafast"}`, want: "ultrafast", wantExists: true},
 		{name: "generation_config fast maps to priority", input: `{"input":"hi","generation_config":{"service_tier":"fast"}}`, want: "priority", wantExists: true},
 		{name: "generation_config ultrafast trimmed", input: `{"input":"hi","generation_config":{"service_tier":"  ULTRAFAST  "}}`, want: "ultrafast", wantExists: true},
-		{name: "generation_config invalid dropped", input: `{"input":"hi","generation_config":{"service_tier":"default"}}`},
+		{name: "generation_config tier unknown to this build forwarded", input: `{"input":"hi","generation_config":{"service_tier":"default"}}`, want: "default", wantExists: true},
+		{name: "generation_config blank dropped", input: `{"input":"hi","generation_config":{"service_tier":"   "}}`},
 		{name: "generation_config non string dropped", input: `{"input":"hi","generation_config":{"service_tier":123}}`},
-		{name: "invalid snake falls through to camel", input: `{"input":"hi","generation_config":{"service_tier":"default","serviceTier":"ultrafast"}}`, want: "ultrafast", wantExists: true},
+		{name: "unknown snake wins over camel", input: `{"input":"hi","generation_config":{"service_tier":"default","serviceTier":"ultrafast"}}`, want: "default", wantExists: true},
+		{name: "blank snake falls through to camel", input: `{"input":"hi","generation_config":{"service_tier":" ","serviceTier":"ultrafast"}}`, want: "ultrafast", wantExists: true},
 		{name: "top level wins over generation_config", input: `{"input":"hi","service_tier":"ultrafast","generation_config":{"service_tier":"fast"}}`, want: "ultrafast", wantExists: true},
 		{name: "invalid generation_config does not block top level", input: `{"input":"hi","service_tier":"ultrafast","generation_config":{"service_tier":"bogus"}}`, want: "ultrafast", wantExists: true},
-		{name: "invalid top level falls through to generation_config", input: `{"input":"hi","service_tier":"bogus","generation_config":{"service_tier":"fast"}}`, want: "priority", wantExists: true},
+		{name: "unknown top level forwarded over generation_config", input: `{"input":"hi","service_tier":"bogus","generation_config":{"service_tier":"fast"}}`, want: "bogus", wantExists: true},
+		{name: "blank top level falls through to generation_config", input: `{"input":"hi","service_tier":"  ","generation_config":{"service_tier":"fast"}}`, want: "priority", wantExists: true},
 		{name: "camelCase generationConfig honored", input: `{"input":"hi","generationConfig":{"serviceTier":"ultrafast"}}`, want: "ultrafast", wantExists: true},
 	}
 

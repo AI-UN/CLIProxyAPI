@@ -28,7 +28,9 @@ func convertCopilotGeminiRequestToResponses(model string, body []byte, stream bo
 	_ = doc.Delete("store")
 	_ = doc.Delete("include")
 	_ = doc.Delete("parallel_tool_calls")
-	if doc.Get("service_tier").String() == "ultrafast" {
+	// The Codex converter forwards Codex-only and unrecognized tiers; Copilot
+	// accepts only the shared Responses tiers.
+	if tier := doc.Get("service_tier"); tier.Exists() && common.NormalizeResponsesServiceTier(tier) == "" {
 		_ = doc.Delete("service_tier")
 	}
 	if doc.Get("reasoning.effort").String() == "medium" && !copilotGeminiHasExplicitEffort(body) {
