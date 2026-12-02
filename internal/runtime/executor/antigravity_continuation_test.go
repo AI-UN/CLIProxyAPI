@@ -779,6 +779,7 @@ func TestAntigravityNativePassthroughContinuationAllowedWithoutContents(t *testi
 		}
 	}
 }
+
 func TestAntigravityContinuationZeroDelayRetryHonorsMaxRetries(t *testing.T) {
 	origSleep := antigravityTPURetrySleep
 	antigravityTPURetrySleep = func(_ context.Context, _ time.Duration) error { return nil }
@@ -999,7 +1000,7 @@ func TestAntigravityContinuationLeg2HonorsFinalizePayloadDocFilterAndOverride(t 
 			Payload: config.PayloadConfig{
 				Replace: []config.PayloadReplaceRule{{
 					Models: []config.PayloadModelRule{{Name: "*", Protocol: "antigravity"}},
-					Target: config.PayloadReplaceTarget{Paths: []string{"sessionId"}},
+					Target: config.PayloadReplaceTarget{Paths: []string{"contents.2.parts.1.text"}},
 					Replacements: []config.PayloadReplacement{{
 						"pattern":     "^(.+)$",
 						"replacement": "once-$1",
@@ -1011,9 +1012,9 @@ func TestAntigravityContinuationLeg2HonorsFinalizePayloadDocFilterAndOverride(t 
 		auth := newIssue7882Auth(t.Name(), srv.URL)
 		res, errStream := exec.ExecuteStream(context.Background(), auth, cliproxyexecutor.Request{
 			Model:   "gemini-3-flash",
-			Payload: []byte(`{"model":"gemini-3-flash","messages":[{"role":"user","content":"hi"}],"stream":true}`),
+			Payload: antigravityNativeToolResultPayload(),
 		}, cliproxyexecutor.Options{
-			SourceFormat:   sdktranslator.FormatOpenAI,
+			SourceFormat:   sdktranslator.FormatGemini,
 			ResponseFormat: sdktranslator.FormatOpenAI,
 			Stream:         true,
 		})
@@ -1030,9 +1031,8 @@ func TestAntigravityContinuationLeg2HonorsFinalizePayloadDocFilterAndOverride(t 
 		if len(leg2Bodies) != 2 {
 			t.Fatalf("leg2 dial count = %d, want 2 (1 failed + 1 retry)", len(leg2Bodies))
 		}
-		sess0 := ojson.GetBytesNoCopy(leg2Bodies[0], "request.sessionId").String()
-		if !strings.HasPrefix(sess0, "once-") || strings.HasPrefix(sess0, "once-once-") {
-			t.Fatalf("leg2 request.sessionId = %q, want FinalizePayloadDoc replace applied exactly once", sess0)
+		if msg := antigravityLabeledTailViolation(leg2Bodies[0], "read", "once-read"); msg != "" {
+			t.Fatalf("%s; leg 2 body = %s", msg, leg2Bodies[0])
 		}
 		if !bytes.Equal(leg2Bodies[0], leg2Bodies[1]) {
 			t.Fatalf("retry of leg 2 did not reuse finalized bytes:\nfirst =%s\nsecond=%s", leg2Bodies[0], leg2Bodies[1])
