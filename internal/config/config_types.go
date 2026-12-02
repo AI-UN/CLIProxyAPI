@@ -309,10 +309,10 @@ type AntigravityConfig struct {
 	UserAgentPlatform           string `yaml:"user-agent-platform,omitempty" json:"user-agent-platform,omitempty"`
 	StrictHubEnvelope           bool   `yaml:"strict-hub-envelope,omitempty" json:"strict-hub-envelope,omitempty"`
 
-	// SensitiveWords is a list of words to obfuscate with invisible combining grapheme joiners in system instructions.
+	// SensitiveWords adds words to the built-in coding-agent fingerprints obfuscated with invisible combining grapheme joiners in system instructions.
 	SensitiveWords []string `yaml:"sensitive-words,omitempty" json:"sensitive-words,omitempty"`
 
-	// SensitiveWordsReplace maps sensitive words or phrases to literal replacements in system instructions.
+	// SensitiveWordsReplace maps phrases to literal replacements, taking precedence over built-in and additional sensitive words.
 	SensitiveWordsReplace map[string]string `yaml:"sensitive-words-replace,omitempty" json:"sensitive-words-replace,omitempty"`
 
 	// SensitivePatternsReplace defines ordered Go RE2 regex replacement rules for system instructions.
