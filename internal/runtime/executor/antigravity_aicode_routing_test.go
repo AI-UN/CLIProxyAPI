@@ -98,7 +98,7 @@ func TestAICodeEndpointRoutingAndFallbackToCCPA(t *testing.T) {
 
 		req := cliproxyexecutor.Request{
 			Model:   "gemini-2.5-flash",
-			Payload: []byte(`{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`),
+			Payload: antigravityNativeToolResultPayload(),
 		}
 		opts := cliproxyexecutor.Options{
 			SourceFormat:   sdktranslator.FormatGemini,
@@ -141,6 +141,7 @@ func TestAICodeEndpointRoutingAndFallbackToCCPA(t *testing.T) {
 		if !ojson.GetBytesNoCopy(seenAICodeBody, "contents").Exists() {
 			t.Fatalf("expected top-level contents in flat v1alpha payload: %s", string(seenAICodeBody))
 		}
+		assertAntigravityLabeledTail(t, seenAICodeBody, "read")
 		if got := ojson.GetBytesNoCopy(seenAICodeBody, "generationConfig.temperature").Float(); got != 0.42 {
 			t.Fatalf("FinalizePayloadDoc override lost in v1alpha payload: temp=%v body=%s", got, string(seenAICodeBody))
 		}
