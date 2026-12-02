@@ -69,6 +69,7 @@ func (e *AntigravityExecutor) CountTokens(ctx context.Context, auth *cliproxyaut
 		scrubAntigravityThoughtSignaturesDoc(ctx, doc, auth, selection.ID, opts, req)
 	}
 	ensureAntigravityGeminiLeadingUserContentDoc(selection.ID, doc)
+	ensureAntigravityGeminiToolResultBoundaryDoc(selection.ID, doc)
 
 	if selection.MaxOutputTokens > 0 {
 		_ = doc.Set("request.model", formatAntigravityCountTokensModel(selection.ID))
