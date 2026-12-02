@@ -653,6 +653,12 @@ func buildContinuationV1InternalPayload(
 	return helps.SerializeAntigravityPayload(contWireDoc, legIsAgent), nil
 }
 
+func ensureAntigravityGeminiToolResultBoundaryDoc(modelName string, doc *ojson.Doc) {
+	if antigravityUsesReasoningReplayCache(modelName) {
+		helps.EnsureAntigravityGeminiToolResultBoundaryDoc(doc)
+	}
+}
+
 func (e *AntigravityExecutor) buildRequestForModelDocRouted(
 	ctx context.Context,
 	auth *cliproxyauth.Auth,
@@ -821,6 +827,11 @@ func (e *AntigravityExecutor) buildRequestForModelDocRouted(
 	}
 	if useAICode {
 		helps.CanonicalizeAntigravityAICodeRequestDoc(doc)
+	}
+	// Replay was snapshotted before building the request; retain the wire-only
+	// label in the unfinalized base for automatic continuation legs.
+	if !isContinuationReq {
+		ensureAntigravityGeminiToolResultBoundaryDoc(modelName, doc)
 	}
 	var unfinalizedBase []byte
 	if captureUnfinalizedBase || useAICode {
