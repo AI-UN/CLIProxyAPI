@@ -74,30 +74,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: darwin-amd64
-            runner: macos-15-intel
-            goos: darwin
-            goarch: amd64
-            asset_arch: amd64
-            archive_format: tar.gz
-          - target: darwin-arm64
-            runner: macos-15
-            goos: darwin
-            goarch: arm64
-            asset_arch: aarch64
-            archive_format: tar.gz
           - target: windows-amd64
             runner: windows-latest
-            goos: windows
             goarch: amd64
             asset_arch: amd64
-            archive_format: zip
           - target: windows-arm64
             runner: windows-11-arm
-            goos: windows
             goarch: arm64
             asset_arch: aarch64
-            archive_format: zip
     steps:
       - uses: actions/checkout@v6
         with:
@@ -132,32 +116,21 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
-          GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           ASSET_ARCH: ${{ matrix.asset_arch }}
-          ARCHIVE_FORMAT: ${{ matrix.archive_format }}
         run: |
           set -euo pipefail
-          binary_name="cli-proxy-api"
-          if [[ "$GOOS" == "windows" ]]; then
-            binary_name="cli-proxy-api.exe"
-          fi
-
           archive_dir="dist/${TARGET}/archive"
-          archive_name="CLIProxyAPI_${RELEASE_VERSION}_${GOOS}_${ASSET_ARCH}.${ARCHIVE_FORMAT}"
+          archive_name="CLIProxyAPI_${RELEASE_VERSION}_windows_${ASSET_ARCH}.zip"
           rm -rf "dist/${TARGET}"
           mkdir -p "$archive_dir"
 
-          CGO_ENABLED=1 GOOS="$GOOS" GOARCH="$GOARCH" go build \
+          CGO_ENABLED=1 GOOS=windows GOARCH="$GOARCH" go build \
             -ldflags="-s -w -X main.Version=${RELEASE_VERSION} -X main.Commit=${COMMIT} -X main.BuildDate=${BUILD_DATE}" \
-            -o "$archive_dir/$binary_name" ./cmd/server/
+            -o "$archive_dir/cli-proxy-api.exe" ./cmd/server/
 
           cp LICENSE README.md README_CN.md config.example.yaml "$archive_dir/"
-          if [[ "$ARCHIVE_FORMAT" == "zip" ]]; then
-            powershell -NoProfile -Command "Compress-Archive -Path '${archive_dir}/*' -DestinationPath 'dist/${archive_name}' -Force"
-          else
-            tar -C "$archive_dir" -czf "dist/$archive_name" "$binary_name" LICENSE README.md README_CN.md config.example.yaml
-          fi
+          powershell -NoProfile -Command "Compress-Archive -Path '${archive_dir}/*' -DestinationPath 'dist/${archive_name}' -Force"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
@@ -170,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          assets=(dist/CLIProxyAPI_*.tar.gz dist/CLIProxyAPI_*.zip)
+          assets=(dist/CLIProxyAPI_*.zip)
           if [[ ${#assets[@]} -eq 0 ]]; then
             printf 'expected archive assets, found %s\n' "${#assets[@]}" >&2
             printf '%s\n' "${assets[@]}" >&2
